@@ -58,11 +58,14 @@ body.loading .spin{display:grid}
 .paused-ov small{color:#dfe4ec}
 body.paused.playing:not(.loading) .paused-ov{display:flex}
 /* Vollbild-Tasten */
-.fsbtn{display:none;position:absolute;z-index:3;align-items:center;gap:10px;border-radius:999px;padding:12px 22px 12px 16px;font-size:20px;font-weight:700;box-shadow:0 6px 20px #0009}
-.fsbtn svg{width:26px;height:26px}
-.fsbtn small{color:inherit;opacity:.7;font-size:12px}
-.close{top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);background:#0e1116e6;color:#fff;border:1.5px solid #ffffff40}
-.fspp{bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc(env(safe-area-inset-left) + 14px);background:#fff;color:#0e1116}
+.fsbtn{display:none;position:absolute;z-index:3;align-items:center;justify-content:center;border-radius:50%}
+/* großes, gut sichtbares X */
+.close{width:64px;height:64px;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);background:#fff;color:#0e1116;box-shadow:0 4px 18px #000a}
+.close svg{width:32px;height:32px;stroke-width:3}
+/* kleiner, dezenter Pause-Knopf */
+.fspp{width:48px;height:48px;bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc(env(safe-area-inset-left) + 14px);background:#0007;color:#fff;border:1px solid #ffffff33;opacity:.75}
+.fspp svg{width:20px;height:20px}
+.fspp:active{opacity:1}
 
 /* ---------- Was läuft gerade ---------- */
 .now{align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -130,26 +133,43 @@ h2 small{font-size:14px}
 .hint svg{flex:none;width:26px;height:26px;color:var(--acc)}
 
 /* ---------- Vollbild ---------- */
+/* Sichere Ränder (Uhrzeit/Notch oben, Balken unten, seitlich im Querformat) */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 body.full{overflow:hidden;padding:0}
-body.full .player{position:fixed;inset:0;padding:0;z-index:10}
+body.full .player{position:fixed;inset:0;padding:0;z-index:10;background:#000}
 body.full .screen{max-width:none;height:100vh;height:100dvh}
 body.full video{height:100%;aspect-ratio:auto;object-fit:contain}
 body.full .now,body.full .ctrl,body.full .err,body.full main{display:none!important}
 body.full .fsbtn{display:flex}
 @media (orientation:portrait){
- body.full .screen{position:fixed;top:50%;left:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
- body.full .close{top:16px;right:calc(env(safe-area-inset-bottom) + 16px)}
- body.full .fspp{bottom:16px;left:16px}
+ /* Bild gedreht, nur im freien Bereich zwischen Uhrzeit-Leiste und unterem Balken, mittig */
+ body.full .screen{
+  --free:calc(100vh - var(--sat) - var(--sab));
+  --free:calc(100dvh - var(--sat) - var(--sab));
+  position:fixed;left:50%;
+  top:calc(var(--sat) + (100vh - var(--sat) - var(--sab)) / 2);
+  top:calc(var(--sat) + (100dvh - var(--sat) - var(--sab)) / 2);
+  width:var(--free);height:100vw;height:100dvw;
+  transform:translate(-50%,-50%) rotate(90deg)}
+ body.full .close{top:14px;right:14px}
+ body.full .fspp{bottom:14px;left:14px}
 }
 /* Handy quer beim Schauen = automatisch großes Bild */
 @media (orientation:landscape) and (max-height:520px){
  body.playing:not(.small){overflow:hidden;padding:0}
- body.playing:not(.small) .player{position:fixed;inset:0;padding:0;z-index:10}
+ body.playing:not(.small) .player{position:fixed;inset:0;padding:0;z-index:10;background:#000}
  body.playing:not(.small) .screen{max-width:none;height:100vh;height:100dvh}
  body.playing:not(.small) video{height:100%;aspect-ratio:auto;object-fit:contain}
  body.playing:not(.small) .now,body.playing:not(.small) .ctrl,body.playing:not(.small) .err,body.playing:not(.small) main{display:none!important}
  body.playing:not(.small) .fsbtn{display:flex}
  body:not(.playing) .rotate,body.small .rotate{display:flex}
+}
+/* quer: Bild nicht unter die Notch, mittig */
+@media (orientation:landscape){
+ body.full .screen{margin:0 var(--sar) 0 var(--sal)}
+}
+@media (orientation:landscape) and (max-height:520px){
+ body.playing:not(.small) .screen{margin:0 var(--sar) 0 var(--sal)}
 }
 .rotate{display:none;position:fixed;inset:0;z-index:20;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font-size:24px;font-weight:700;padding:20px}
 .rotate .ph{width:56px;height:90px;border:4px solid var(--tx);border-radius:14px;animation:turn 2.2s ease-in-out infinite}
@@ -181,8 +201,8 @@ body.full .fsbtn{display:flex}
   <button class="idle" id="idle"><span class="ic"><svg><use href="#i-tv"/></svg></span>Πατήστε ένα κανάλι<small>Tippen Sie unten auf einen Sender</small></button>
   <div class="spin"><div><img id="spinlogo" alt=""><i></i><span>Φορτώνει…<small>lädt…</small></span></div></div>
   <button class="paused-ov" id="pausedov" aria-label="Συνέχεια"><span class="big"><svg class="f"><use href="#i-play"/></svg></span><span>Συνέχεια<small>weiter schauen</small></span></button>
-  <button class="fsbtn close" id="close"><svg><use href="#i-x"/></svg><span>Κλείσιμο<small>Vollbild aus</small></span></button>
-  <button class="fsbtn fspp" id="fspp" aria-label="Παύση"><svg class="f"><use id="fsppicon" href="#i-pause"/></svg><span id="fspptext">Παύση</span></button>
+  <button class="fsbtn close" id="close" aria-label="Κλείσιμο"><svg><use href="#i-x"/></svg></button>
+  <button class="fsbtn fspp" id="fspp" aria-label="Παύση"><svg class="f"><use id="fsppicon" href="#i-pause"/></svg></button>
  </div>
 </div>
 
@@ -302,7 +322,7 @@ function togglePause(){if(cur<0)return;v.paused?resume():v.pause()}
 function setPP(paused){
  const ic=paused?'#i-play':'#i-pause',t=paused?'Συνέχεια':'Παύση';
  $('ppicon').setAttribute('href',ic);$('fsppicon').setAttribute('href',ic);
- $('pptext').textContent=t;$('fspptext').textContent=t;$('ppsmall').textContent=paused?'weiter':'Pause';
+ $('pptext').textContent=t;$('ppsmall').textContent=paused?'weiter':'Pause';
  $('pp').setAttribute('aria-label',t);$('fspp').setAttribute('aria-label',t);
 }
 
