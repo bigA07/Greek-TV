@@ -271,7 +271,7 @@ function fail(){
  if(cur<0)return;
  clearTimeout(timer);
  if(alt+1<C[cur][3].length){alt++;load();return}   // Ersatz-Adresse probieren
- loading(false);$('err').classList.add('show');
+ loading(false);B.classList.remove('full');$('err').classList.add('show');
 }
 
 function load(){
@@ -292,7 +292,7 @@ function load(){
  } else fail();
 }
 
-function play(i){
+function play(i,full){
  i=(i+C.length)%C.length;cur=i;alt=0;tries=0;
  const c=C[i];
  $('name').textContent=c[0];$('sub').textContent=`${i+1} · ${c[1]}`;
@@ -300,6 +300,7 @@ function play(i){
  $('spinlogo').src=logo(c);
  $('err').classList.remove('show');
  B.classList.add('playing');B.classList.remove('paused');loading(true);
+ if(full){B.classList.remove('small');B.classList.add('full')}  // Sender antippen = gleich Vollbild
  grid.querySelectorAll('.t').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
  try{localStorage.setItem('lastName',c[0])}catch(e){}
  load();
@@ -332,12 +333,12 @@ v.addEventListener('waiting',()=>{
  clearTimeout(stall);stall=setTimeout(()=>{if(B.classList.contains('loading')&&!v.paused)load()},15000); // hängt: neu laden
 });
 v.addEventListener('error',()=>{if(cur>=0&&v.getAttribute('src'))fail()});
-v.addEventListener('pause',()=>{pausedAt=Date.now();B.classList.add('paused');setPP(true)});
+v.addEventListener('pause',()=>{if(cur<0)return;pausedAt=Date.now();B.classList.add('paused');setPP(true)});
 v.addEventListener('play',()=>{B.classList.remove('paused');setPP(false)});
 v.addEventListener('webkitendfullscreen',()=>v.play().catch(()=>{}));
 window.addEventListener('online',()=>{if(cur>=0)play(cur)});
 
-grid.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)play(+b.dataset.i)});
+grid.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)play(+b.dataset.i,true)});
 $('prev').onclick=()=>play(cur<0?0:cur-1);
 $('next').onclick=()=>play(cur<0?0:cur+1);
 $('skip').onclick=()=>play(cur+1);
@@ -349,6 +350,7 @@ $('fs').onclick=()=>{B.classList.remove('small');B.classList.add('full');window.
 const portrait=matchMedia('(orientation:portrait)');
 $('close').onclick=()=>{
  B.classList.remove('full');
+ v.pause();                                      // Vollbild zu = Pause
  if(!portrait.matches)B.classList.add('small'); // Handy ist quer: Hinweis „hochkant halten“
  window.scrollTo(0,0);
  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
@@ -357,14 +359,33 @@ const onRot=()=>{if(portrait.matches)B.classList.remove('small')};
 portrait.addEventListener?portrait.addEventListener('change',onRot):portrait.addListener(onRot);
 
 // Zuletzt gesehener Sender
-let last=-1;try{last=C.findIndex(c=>c[0]===localStorage.getItem('lastName'))}catch(e){}
-const start=last>=0?last:0;
-if(last>=0){
+let start=0;
+function showResume(){
+ let last=-1;try{last=C.findIndex(c=>c[0]===localStorage.getItem('lastName'))}catch(e){}
+ start=last>=0?last:0;
+ if(last<0)return;
  const r=$('resume'),c=C[start];r.classList.add('show');
  r.innerHTML=`${logoBox(c)}<span>${c[0]}<small>Συνέχεια · weiter schauen</small></span><span class="go"><svg class="f"><use href="#i-play"/></svg></span>`;
- r.onclick=()=>play(start);
+ r.onclick=()=>play(start,true);
 }
-$('idle').onclick=()=>play(start);
+showResume();
+$('idle').onclick=()=>play(start,true);
+
+// App minimiert / Bildschirm gesperrt: Stream komplett beenden.
+// Ohne Videoquelle zeigt das iPhone auch keine „Weiter“-Steuerung mehr in den Mitteilungen.
+function stop(){
+ clearTimeout(timer);clearTimeout(stall);
+ if(hls){hls.destroy();hls=null}
+ v.pause();v.removeAttribute('src');v.load();
+ cur=-1;
+ B.classList.remove('playing','paused','loading','full','small');
+ $('err').classList.remove('show');
+ grid.querySelectorAll('.t.on').forEach(b=>b.classList.remove('on'));
+ if('mediaSession' in navigator){try{navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}catch(e){}}
+ showResume();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('pagehide',stop);
 }
 </script>
 </body>
