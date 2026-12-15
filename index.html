@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ελληνική TV</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ελληνική TV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1116">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+ color-scheme:dark;
+ --bg:#0e1116;        /* Hintergrund */
+ --s1:#181c24;        /* Flächen */
+ --s2:#232935;        /* Tasten */
+ --line:#ffffff14;
+ --tx:#f3f5f9;        /* Text */
+ --mu:#9ba4b4;        /* Nebentext */
+ --acc:#3b82f6;       /* Akzent (Blau) */
+ --acc2:#2563eb;
+ --live:#ef4444;
+ --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:19px/1.35 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+button{all:unset;cursor:pointer;box-sizing:border-box}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+img{-webkit-user-drag:none}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+svg.f{fill:currentColor;stroke:none}
+small{display:block;font-size:13px;font-weight:500;color:var(--mu)}
+.wrap{max-width:860px;margin:auto}
+
+/* ---------- Bildschirm ---------- */
+.player{background:#000;padding-top:env(safe-area-inset-top)}
+.screen{position:relative;max-width:860px;margin:auto;background:#000;overflow:hidden}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;background:radial-gradient(120% 90% at 50% 0%,#1e3a66 0%,#0e1116 70%);font-size:22px;font-weight:700}
+.idle .ic{width:72px;height:72px;border-radius:22px;background:#ffffff14;display:grid;place-items:center;color:#cfe0ff}
+.idle .ic svg{width:40px;height:40px}
+body.playing .idle{display:none}
+.spin{position:absolute;inset:0;display:none;place-items:center;background:#000a;pointer-events:none}
+.spin div{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:18px;font-weight:600;text-align:center}
+.spin img{width:130px;height:56px;object-fit:contain;background:#fff;border-radius:14px;padding:8px 12px}
+.spin i{width:44px;height:44px;border:4px solid #ffffff30;border-top-color:#fff;border-radius:50%;animation:r .9s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+body.loading .spin{display:grid}
+.paused-ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0009;font-size:19px;font-weight:700;text-align:center}
+.paused-ov .big{width:108px;height:108px;border-radius:50%;background:#fff;color:#0e1116;display:grid;place-items:center;box-shadow:0 10px 30px #000a}
+.paused-ov .big svg{width:48px;height:48px;margin-left:6px}
+.paused-ov small{color:#dfe4ec}
+body.paused.playing:not(.loading) .paused-ov{display:flex}
+/* Vollbild-Tasten */
+.fsbtn{display:none;position:absolute;z-index:3;align-items:center;gap:10px;border-radius:999px;padding:12px 22px 12px 16px;font-size:20px;font-weight:700;box-shadow:0 6px 20px #0009}
+.fsbtn svg{width:26px;height:26px}
+.fsbtn small{color:inherit;opacity:.7;font-size:12px}
+.close{top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);background:#0e1116e6;color:#fff;border:1.5px solid #ffffff40}
+.fspp{bottom:calc(env(safe-area-inset-bottom) + 14px);left:calc(env(safe-area-inset-left) + 14px);background:#fff;color:#0e1116}
+
+/* ---------- Was läuft gerade ---------- */
+.now{align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.logo{flex:none;width:88px;height:54px;border-radius:14px;background:#fff;display:grid;place-items:center;padding:7px 10px}
+.logo img{display:block;max-width:100%;max-height:40px;object-fit:contain}
+.now{display:none}
+body.playing .now{display:flex}
+.logo.empty{background:var(--s2);color:var(--mu)}
+.logo.empty svg{width:28px;height:28px}
+.title{flex:1}
+.title b{display:block;font-size:24px;font-weight:750;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title span{font-size:15px;color:var(--mu)}
+.live{flex:none;display:none;align-items:center;gap:7px;color:#fff;background:#ef444426;border:1px solid #ef444466;font-size:14px;font-weight:700;letter-spacing:.06em;padding:6px 11px;border-radius:999px}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--live);box-shadow:0 0 0 0 #ef4444aa;animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #ef444400}100%{box-shadow:0 0 0 0 #ef444400}}
+body.playing:not(.paused):not(.loading) .live{display:flex}
+
+/* ---------- Fehler ---------- */
+.err{display:none;flex-wrap:wrap;gap:10px;margin:12px 16px 0;padding:16px;border-radius:var(--r);background:#3a1418;border:1px solid #ef444455;font-size:18px;font-weight:650}
+.err.show{display:flex}
+.err p{margin:0;flex:1 1 100%}
+.err p small{color:#f2b8bc}
+.err button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#0e1116;font-weight:700;font-size:19px;padding:14px 10px;border-radius:16px}
+.err button svg{width:22px;height:22px}
+
+/* ---------- Tasten ---------- */
+.ctrl{display:none;grid-template-columns:1fr 1.25fr 1fr;gap:10px;padding:14px 16px 16px}
+body.playing .ctrl{display:grid}
+.ctrl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-height:92px;padding:10px 4px;border-radius:var(--r);background:var(--s2);font-size:17px;font-weight:700;line-height:1.1;transition:transform .08s,background .15s}
+.ctrl button svg{width:32px;height:32px;margin-bottom:2px}
+.ctrl button:active{transform:scale(.96)}
+.ctrl .pp{background:var(--acc);box-shadow:0 8px 24px #3b82f640}
+.ctrl .pp:active{background:var(--acc2)}
+.ctrl .pp small{color:#dbe7ff}
+.ctrl .fs{grid-column:1/-1;flex-direction:row;gap:12px;min-height:64px;background:transparent;border:1.5px solid #ffffff26}
+.ctrl .fs svg{width:26px;height:26px;margin:0}
+.ctrl .fs span{text-align:left}
+
+/* ---------- Senderkacheln ---------- */
+main{padding:18px 16px 44px}
+.resume{display:none;width:100%;margin-bottom:22px;padding:14px;border-radius:var(--r);background:var(--acc);font-size:21px;font-weight:700;align-items:center;gap:14px;box-shadow:0 10px 28px #3b82f640}
+.resume .logo{width:92px;height:56px}
+.resume small{color:#dbe7ff;font-size:14px}
+.resume .go{margin-left:auto;flex:none;width:48px;height:48px;border-radius:50%;background:#fff;color:var(--acc2);display:grid;place-items:center}
+.resume .go svg{width:22px;height:22px;margin-left:3px}
+.resume.show{display:flex}
+body.playing .resume{display:none}
+h2{display:flex;align-items:baseline;gap:8px;font-size:20px;font-weight:750;margin:0 2px 14px}
+h2 small{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (min-width:600px){.grid{grid-template-columns:repeat(3,1fr)}}
+.t{position:relative;display:flex;flex-direction:column;gap:10px;transition:transform .08s}
+.t:active{transform:scale(.96)}
+.t .pic{height:108px;border-radius:var(--r);background:#fff;display:grid;place-items:center;padding:20px 18px;box-shadow:0 6px 18px #0006;transition:box-shadow .15s}
+.t .pic img{max-width:100%;max-height:62px;object-fit:contain}
+.t .lbl{display:flex;align-items:center;gap:8px;padding:0 4px}
+.t .k{flex:none;min-width:26px;height:26px;border-radius:8px;background:var(--s2);color:var(--mu);display:grid;place-items:center;font-size:14px;font-weight:700}
+.t .n{font-size:18px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .g{display:block;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t.on .pic{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--acc)}
+.t.on .k{background:var(--acc);color:#fff}
+.t.on::after{content:"ΤΩΡΑ";position:absolute;top:10px;right:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 9px;border-radius:999px}
+.hint{display:grid;gap:10px;margin-top:30px}
+.hint div{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--s1);font-size:16px;font-weight:600}
+.hint svg{flex:none;width:26px;height:26px;color:var(--acc)}
+
+/* ---------- Vollbild ---------- */
+body.full{overflow:hidden;padding:0}
+body.full .player{position:fixed;inset:0;padding:0;z-index:10}
+body.full .screen{max-width:none;height:100vh;height:100dvh}
+body.full video{height:100%;aspect-ratio:auto;object-fit:contain}
+body.full .now,body.full .ctrl,body.full .err,body.full main{display:none!important}
+body.full .fsbtn{display:flex}
+@media (orientation:portrait){
+ body.full .screen{position:fixed;top:50%;left:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
+ body.full .close{top:16px;right:calc(env(safe-area-inset-bottom) + 16px)}
+ body.full .fspp{bottom:16px;left:16px}
+}
+/* Handy quer beim Schauen = automatisch großes Bild */
+@media (orientation:landscape) and (max-height:520px){
+ body.playing:not(.small){overflow:hidden;padding:0}
+ body.playing:not(.small) .player{position:fixed;inset:0;padding:0;z-index:10}
+ body.playing:not(.small) .screen{max-width:none;height:100vh;height:100dvh}
+ body.playing:not(.small) video{height:100%;aspect-ratio:auto;object-fit:contain}
+ body.playing:not(.small) .now,body.playing:not(.small) .ctrl,body.playing:not(.small) .err,body.playing:not(.small) main{display:none!important}
+ body.playing:not(.small) .fsbtn{display:flex}
+ body:not(.playing) .rotate,body.small .rotate{display:flex}
+}
+.rotate{display:none;position:fixed;inset:0;z-index:20;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;font-size:24px;font-weight:700;padding:20px}
+.rotate .ph{width:56px;height:90px;border:4px solid var(--tx);border-radius:14px;animation:turn 2.2s ease-in-out infinite}
+.rotate small{font-size:17px}
+@keyframes turn{0%,30%{transform:rotate(-90deg)}70%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:3s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.5" height="16" rx="1.5"/><rect x="14" y="4" width="4.5" height="16" rx="1.5"/></symbol>
+ <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/></symbol>
+ <symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+ <symbol id="i-rot" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+ <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/></symbol>
+</svg>
+
+<div class="rotate"><span class="ph"></span>Κρατήστε το κινητό όρθιο<small>Handy bitte hochkant halten</small></div>
+
+<div class="player">
+ <div class="screen">
+  <video id="v" playsinline webkit-playsinline preload="none"></video>
+  <button class="idle" id="idle"><span class="ic"><svg><use href="#i-tv"/></svg></span>Πατήστε ένα κανάλι<small>Tippen Sie unten auf einen Sender</small></button>
+  <div class="spin"><div><img id="spinlogo" alt=""><i></i><span>Φορτώνει…<small>lädt…</small></span></div></div>
+  <button class="paused-ov" id="pausedov" aria-label="Συνέχεια"><span class="big"><svg class="f"><use href="#i-play"/></svg></span><span>Συνέχεια<small>weiter schauen</small></span></button>
+  <button class="fsbtn close" id="close"><svg><use href="#i-x"/></svg><span>Κλείσιμο<small>Vollbild aus</small></span></button>
+  <button class="fsbtn fspp" id="fspp" aria-label="Παύση"><svg class="f"><use id="fsppicon" href="#i-pause"/></svg><span id="fspptext">Παύση</span></button>
+ </div>
+</div>
+
+<div class="wrap">
+ <div class="now">
+  <div class="logo empty" id="nowlogo"><svg><use href="#i-tv"/></svg></div>
+  <div class="title"><b id="name">Ελληνική TV</b><span id="sub">Επιλέξτε κανάλι · Sender wählen</span></div>
+  <div class="live"><i></i>LIVE</div>
+ </div>
+ <div class="err" id="err">
+  <p>Αυτό το κανάλι δεν παίζει τώρα.<small>Dieser Sender geht gerade nicht.</small></p>
+  <button id="retry"><svg><use href="#i-redo"/></svg>Ξανά</button>
+  <button id="skip">Επόμενο<svg><use href="#i-next"/></svg></button>
+ </div>
+ <div class="ctrl">
+  <button id="prev" aria-label="Προηγούμενο κανάλι"><svg><use href="#i-prev"/></svg>Πίσω<small>zurück</small></button>
+  <button id="pp" class="pp" aria-label="Παύση"><svg class="f"><use id="ppicon" href="#i-pause"/></svg><span id="pptext">Παύση</span><small id="ppsmall">Pause</small></button>
+  <button id="next" aria-label="Επόμενο κανάλι"><svg><use href="#i-next"/></svg>Επόμενο<small>weiter</small></button>
+  <button id="fs" class="fs" aria-label="Μεγάλη οθόνη"><svg><use href="#i-full"/></svg><span>Μεγάλη οθόνη<small>Vollbild</small></span></button>
+ </div>
+
+ <main>
+  <button class="resume" id="resume"></button>
+  <h2>Κανάλια <small>Sender</small></h2>
+  <div class="grid" id="grid"></div>
+  <div class="hint">
+   <div><svg><use href="#i-rot"/></svg><span>Γυρίστε το κινητό πλάγια για μεγάλη εικόνα.<small>Handy quer halten = großes Bild.</small></span></div>
+   <div><svg><use href="#i-vol"/></svg><span>Ένταση με τα κουμπιά στο πλάι.<small>Lautstärke: Tasten seitlich am Handy.</small></span></div>
+   <div><svg><use href="#i-help"/></svg><span>Δεν παίζει; Πατήστε «Επόμενο».<small>Sender geht nicht? „Weiter“ drücken.</small></span></div>
+  </div>
+ </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js"></script>
+<script>
+{
+/* Name, Untertitel, Logo-Datei, [Stream-Adressen: erste zuerst, weitere als Ersatz] */
+const C=[
+ ["ERT Cosmos","ΕΡΤ · Παγκόσμια","ertcosmos",["https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTCosmos/default/index.m3u8"]],
+ ["ERT News","Ειδήσεις","ertnews",["https://ert-ucdn.broadpeak-aas.com/bpk-tv/ERTNews/default/index.m3u8"]],
+ ["Alpha","Alpha TV","alpha",["https://alphatvlive2.siliconweb.com/alphatvlive/live_abr/playlist.m3u8"]],
+ ["Star","Star Channel","star",["https://livestar.siliconweb.com/starvod/star4/star4.m3u8","https://livestar.siliconweb.com/starvod/star_int/star_inthd.m3u8"]],
+ ["ΣΚΑΪ","Skai","skai",["https://skai-live-back.siliconweb.com/media/cambria4/index.m3u8"]],
+ ["ANT1","Antenna","ant1",["https://mcdn.antennaplus.gr/live/media0/Ant1/HLS/Ant1.m3u8","https://l2.cloudskep.com/ant1cm2/abr/playlist.m3u8"]],
+ ["Open","Open TV","open",["https://liveopen.siliconweb.com/openTvLive/liveopen/playlist.m3u8"]],
+ ["Mega","Mega News","mega",["https://c98db5952cb54b358365984178fb898a.msvdn.net/live/S99841657/NU0xOarAMJ5X/playlist.m3u8"]],
+ ["Kontra","Kontra Channel","kontra",["https://kontralive.siliconweb.com/live/kontratv/playlist.m3u8"]],
+ ["Epsilon","Epsilon TV","epsilon",["https://neon.streams.gr:8081/epsilontv/index.m3u8"]],
+ ["Βουλή","Vouli TV","vouli",["https://ert-ucdn.broadpeak-aas.com/bpk-tv/VOULITV/default/index.m3u8"]],
+ ["RIK Sat","Κύπρος · Zypern","riksat",["https://l3.cloudskep.com/cybcsat/abr/playlist.m3u8"]],
+ ["Omega","Κύπρος · Zypern","omega",["https://l1.cloudskep.com/omegatv/omcy/playlist.m3u8"]],
+ ["Sigma","Κύπρος · Zypern","sigma",["https://sl2.sigmatv.com/hls/live.m3u8"]]
+];
+const $=id=>document.getElementById(id),B=document.body,v=$('v'),grid=$('grid');
+const logo=c=>`logos/${c[2]}.png`;
+let hls=null,cur=-1,alt=0,timer=0,stall=0,pausedAt=0,tries=0;
+
+grid.innerHTML=C.map((c,i)=>`<button class="t" data-i="${i}" aria-label="${c[0]}">
+ <span class="pic"><img src="${logo(c)}" alt=""></span>
+ <span class="lbl"><span class="k">${i+1}</span><span><span class="n">${c[0]}</span><span class="g">${c[1]}</span></span></span></button>`).join('');
+
+const loading=on=>B.classList.toggle('loading',on);
+const logoBox=c=>`<span class="logo"><img src="${logo(c)}" alt=""></span>`;
+
+function fail(){
+ if(cur<0)return;
+ clearTimeout(timer);
+ if(alt+1<C[cur][3].length){alt++;load();return}   // Ersatz-Adresse probieren
+ loading(false);$('err').classList.add('show');
+}
+
+function load(){
+ const u=C[cur][3][alt];
+ clearTimeout(timer);timer=setTimeout(fail,20000);
+ if(hls){hls.destroy();hls=null}
+ v.removeAttribute('src');
+ if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=u;v.play().catch(()=>{})}
+ else if(window.Hls&&Hls.isSupported()){
+  hls=new Hls({liveDurationInfinity:true});
+  hls.loadSource(u);hls.attachMedia(v);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+  hls.on(Hls.Events.ERROR,(e,d)=>{
+   if(!d.fatal)return;
+   if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&tries++<2){hls.recoverMediaError();return}
+   fail();
+  });
+ } else fail();
+}
+
+function play(i){
+ i=(i+C.length)%C.length;cur=i;alt=0;tries=0;
+ const c=C[i];
+ $('name').textContent=c[0];$('sub').textContent=`${i+1} · ${c[1]}`;
+ $('nowlogo').outerHTML=logoBox(c).replace('class="logo"','class="logo" id="nowlogo"');
+ $('spinlogo').src=logo(c);
+ $('err').classList.remove('show');
+ B.classList.add('playing');B.classList.remove('paused');loading(true);
+ grid.querySelectorAll('.t').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+ try{localStorage.setItem('lastName',c[0])}catch(e){}
+ load();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Nach längerer Pause wieder zum aktuellen Live-Bild springen
+function toLive(){
+ try{
+  if(hls&&hls.liveSyncPosition)v.currentTime=hls.liveSyncPosition;
+  else if(v.seekable.length)v.currentTime=Math.max(0,v.seekable.end(v.seekable.length-1)-6);
+ }catch(e){}
+}
+function resume(){
+ if(cur<0)return play(start);
+ if(Date.now()-pausedAt>20000)toLive();
+ v.play().catch(()=>play(cur));
+}
+function togglePause(){if(cur<0)return;v.paused?resume():v.pause()}
+function setPP(paused){
+ const ic=paused?'#i-play':'#i-pause',t=paused?'Συνέχεια':'Παύση';
+ $('ppicon').setAttribute('href',ic);$('fsppicon').setAttribute('href',ic);
+ $('pptext').textContent=t;$('fspptext').textContent=t;$('ppsmall').textContent=paused?'weiter':'Pause';
+ $('pp').setAttribute('aria-label',t);$('fspp').setAttribute('aria-label',t);
+}
+
+v.addEventListener('playing',()=>{clearTimeout(timer);clearTimeout(stall);loading(false);$('err').classList.remove('show')});
+v.addEventListener('waiting',()=>{
+ if(cur<0)return;loading(true);
+ clearTimeout(stall);stall=setTimeout(()=>{if(B.classList.contains('loading')&&!v.paused)load()},15000); // hängt: neu laden
+});
+v.addEventListener('error',()=>{if(cur>=0&&v.getAttribute('src'))fail()});
+v.addEventListener('pause',()=>{pausedAt=Date.now();B.classList.add('paused');setPP(true)});
+v.addEventListener('play',()=>{B.classList.remove('paused');setPP(false)});
+v.addEventListener('webkitendfullscreen',()=>v.play().catch(()=>{}));
+window.addEventListener('online',()=>{if(cur>=0)play(cur)});
+
+grid.addEventListener('click',e=>{const b=e.target.closest('.t');if(b)play(+b.dataset.i)});
+$('prev').onclick=()=>play(cur<0?0:cur-1);
+$('next').onclick=()=>play(cur<0?0:cur+1);
+$('skip').onclick=()=>play(cur+1);
+$('retry').onclick=()=>play(cur);
+$('pp').onclick=togglePause;
+$('fspp').onclick=togglePause;
+$('pausedov').onclick=resume;
+$('fs').onclick=()=>{B.classList.remove('small');B.classList.add('full');window.scrollTo(0,0)};
+const portrait=matchMedia('(orientation:portrait)');
+$('close').onclick=()=>{
+ B.classList.remove('full');
+ if(!portrait.matches)B.classList.add('small'); // Handy ist quer: Hinweis „hochkant halten“
+ window.scrollTo(0,0);
+ try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
+};
+const onRot=()=>{if(portrait.matches)B.classList.remove('small')};
+portrait.addEventListener?portrait.addEventListener('change',onRot):portrait.addListener(onRot);
+
+// Zuletzt gesehener Sender
+let last=-1;try{last=C.findIndex(c=>c[0]===localStorage.getItem('lastName'))}catch(e){}
+const start=last>=0?last:0;
+if(last>=0){
+ const r=$('resume'),c=C[start];r.classList.add('show');
+ r.innerHTML=`${logoBox(c)}<span>${c[0]}<small>Συνέχεια · weiter schauen</small></span><span class="go"><svg class="f"><use href="#i-play"/></svg></span>`;
+ r.onclick=()=>play(start);
+}
+$('idle').onclick=()=>play(start);
+}
+</script>
+</body>
+</html>
